@@ -16,18 +16,15 @@ import java.util.Set;
 
 /**
  * 结构化匹配。
- *
- * <p>按岗位全部标签的权重做归一化，避免标签多的岗位天然占优。
+ * 按岗位全部标签的权重做归一化，避免标签多的岗位天然占优。
  * 匹配上的标签按 weight × confidence × levelFactor 加分，未覆盖的按 penalty 扣分，
- * 结构化分限制在 0~85；语义可用时总分 = 结构化分 + 语义分（0~15），语义不可用时结构化满分按 100 算。</p>
- *
- * <ul>
- *     <li>匹配项：contribution = structuredMax × weight × confidence × levelFactor / Σweight；</li>
- *     <li>未覆盖的必备项：contribution = -structuredMax × weight × requiredMissPenalty / Σweight；</li>
- *     <li>未覆盖的加分项：contribution = -structuredMax × weight × bonusMissPenalty / Σweight；</li>
- *     <li>levelFactor：等级差 0/1/2/≥3 分别为 1 / 0.5 / 0.2 / 0；</li>
- *     <li>语义分：由 SemanticScoringService 传入，0~15；不可用时结构化满分改为 100。</li>
- * </ul>
+ * 结构化分限制在 0~85；语义可用时总分 = 结构化分 + 语义分（0~15），语义不可用时结构化满分按 100 算。
+ *   匹配项：contribution = structuredMax × weight × confidence × levelFactor / Σweight；
+ *   未覆盖的必备项：contribution = -structuredMax × weight × requiredMissPenalty / Σweight；
+ *   未覆盖的加分项：contribution = -structuredMax × weight × bonusMissPenalty / Σweight；
+ *   levelFactor：等级差 0/1/2/≥3 分别为 1 / 0.5 / 0.2 / 0；
+ *   语义分：由 SemanticScoringService 传入，0~15；不可用时结构化满分改为 100。
+
  */
 @Component
 public class MatchEngine {
@@ -101,13 +98,13 @@ public class MatchEngine {
             // 只有 skill 类且岗位写了 requiredLevel 的标签，才按等级差打折
             boolean skillWithLevel = "skill".equals(category) && requiredLevel > 0;
 
-            // 命中用户排除项：正常流程里这类岗位已被第一段过滤掉，这里兜底扣满分
-            if (excludedTagIds.contains(jobTag.getTagId())) {
-                BigDecimal contribution = negativeContribution(structuredMax, weight, ONE, totalWeight);
-                addNegative(result, jobTag, weight, contribution, requiredLevel, 0, requiredLevel,
-                        "命中你的排除项，已从推荐列表过滤", withReasons);
-                continue;
-            }
+            // 命中用户排除项
+//            if (excludedTagIds.contains(jobTag.getTagId())) {
+//                BigDecimal contribution = negativeContribution(structuredMax, weight, ONE, totalWeight);
+//                addNegative(result, jobTag, weight, contribution, requiredLevel, 0, requiredLevel,
+//                        "命中你的排除项，已从推荐列表过滤", withReasons);
+//                continue;
+//            }
 
             // 用户没有这个标签：按必备/加分走不同扣分比例
             MemoryTagRow userTag = userTags.get(jobTag.getTagId());

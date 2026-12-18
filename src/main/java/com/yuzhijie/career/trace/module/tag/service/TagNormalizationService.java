@@ -20,9 +20,8 @@ import java.util.regex.Pattern;
 /**
  * 标签归一化：大模型输出的 name → tag_aliases / tags → tag_id。
  *
- * <p>命中顺序：alias 归一化文本 → alias_slug（拼音风格）→ tags.slug；
- * 仍未命中时创建 tags + tag_aliases（需求文档允许“或进人工审核队列”，
- * 第一版为闭环选择自动创建，并把主名同步写成 alias）。</p>
+ * 命中顺序：alias 归一化文本 → alias_slug（拼音风格）→ tags.slug；
+ * 仍未命中时创建 tags + tag_aliases
  */
 @Slf4j
 @Service

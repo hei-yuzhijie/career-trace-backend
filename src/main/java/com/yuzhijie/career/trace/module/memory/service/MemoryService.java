@@ -86,7 +86,7 @@ public class MemoryService {
         item.setUpdatedAt(now);
         memoryItemMapper.insert(item);
 
-        // 先占住打标状态，防止并发重复触发，再在事务提交后调异步任务
+        // 打标状态，防止并发重复触发，再在事务提交后调异步任务
         taggingStatusStore.tryStart(item.getId());
         AfterCommit.run(() -> memoryTaggingService.tagAsync(item.getId()));
         return new TaggingResultVO(item.getId(), TaggingStatusStore.PENDING, MemoryTaggingService.ESTIMATED_SECONDS);

@@ -53,7 +53,6 @@ public class DeepSeekClient {
         this.model = model == null ? "deepseek-chat" : model.trim();
         this.timeout = Duration.ofSeconds(timeoutSeconds <= 0 ? 90 : timeoutSeconds);
         this.systemPrompt = loadSystemPrompt(tagPromptLocation);
-        // 部分地区到 api.deepseek.com 的 TLS 建连较慢，建连超时与整体超时分开设置
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(Math.min(30, this.timeout.toSeconds())))
                 .build();

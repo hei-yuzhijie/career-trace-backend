@@ -9,10 +9,8 @@ import java.util.Locale;
 
 /**
  * 标签归一化工具：
- * <ul>
- *     <li>{@link #toSlug(String)}：把中文/英文/数字转成与 tags.slug 一致的拼音风格 slug，如“内容策划” → nei_rong_ce_hua；</li>
- *     <li>{@link #normalizeText(String)}：生成忽略大小写/空格/标点的匹配键，用于 tag_aliases.alias 的精确文本匹配。</li>
- * </ul>
+ *   {@link #toSlug(String)}：把中文/英文/数字转成与 tags.slug 一致的拼音风格 slug，如“内容策划” → nei_rong_ce_hua；</li>
+ *   {@link #normalizeText(String)}：生成忽略大小写/空格/标点的匹配键，用于 tag_aliases.alias 的精确文本匹配。</li>
  * 只做完整词归一化，不做子串匹配（见需求文档“同义标签的子串歧义”）。
  */
 public final class SlugUtil {

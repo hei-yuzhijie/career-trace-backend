@@ -138,7 +138,7 @@ public class SemanticScoringService {
         Map<Long, SemanticScore> result = new LinkedHashMap<>();
         for (JobRow job : jobs) {
             CachedVector jobVector = jobCache.get(job.getJobId());
-            // 这个岗位没有向量（理论上不会发生，前面已经保证要么全有要么全降级），跳过
+
             if (jobVector == null) {
                 continue;
             }
@@ -146,7 +146,7 @@ public class SemanticScoringService {
             // 用户向量和岗位向量算余弦相似度，范围 [-1, 1]，值越大越相似
             double similarity = cosine(userVector.vector(), jobVector.vector());
 
-            // 转成 BigDecimal 并保留 4 位小数，避免后续计算的浮点误差
+            // 保留 4 位小数
             BigDecimal similarityValue = BigDecimal.valueOf(similarity)
                     .setScale(4, RoundingMode.HALF_UP);
 
@@ -154,14 +154,12 @@ public class SemanticScoringService {
             // 低于 floor 记 0，高于 ceiling 记 1，落在区间内按比例换算
             BigDecimal normalized = normalize(similarityValue);
 
-            // 归一化值乘权重（默认 15），得到该岗位的语义分，保留 2 位小数
+            // 归一化值乘权重
             BigDecimal points = normalized.multiply(semanticWeight)
                     .setScale(2, RoundingMode.HALF_UP);
 
-            // 三个值都保留：similarity 给前端展示，normalized 用于排查，points 用于总分
             result.put(job.getJobId(), new SemanticScore(similarityValue, normalized, points));
         }
-        // 只要有一个岗位没向量，整批不返回，保证同一批岗位的打分口径一致
         if (result.size() != jobs.size()) {
             log.warn("部分岗位缺少语义向量，本次整体降级为纯结构化匹配");
             return Map.of();

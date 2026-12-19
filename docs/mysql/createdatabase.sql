@@ -170,7 +170,8 @@ CREATE TABLE resumes (
                           original_filename VARCHAR(255) NOT NULL,
                           content_type      VARCHAR(100) NULL,
                           file_key          VARCHAR(500) NOT NULL COMMENT 'storage/resumes 下的相对路径',
-                          text_content      MEDIUMTEXT   NULL COMMENT 'Tika 抽取的纯文本',
+                          text_content      MEDIUMTEXT   NULL COMMENT 'Tika 抽取的纯文本（原文，保持不变）',
+                          edited_text       MEDIUMTEXT   NULL COMMENT '用户确认修改后的简历文本',
                           status            TINYINT      NOT NULL DEFAULT 0 COMMENT '0待分析 1分析中 2完成 3失败',
                           overall_score     INT          NULL,
                           analysis_json     LONGTEXT     NULL COMMENT '大模型结构化输出快照',
@@ -221,6 +222,32 @@ CREATE TABLE resume_memory_candidates (
                                            CONSTRAINT fk_rmc_resume FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE CASCADE,
                                            CONSTRAINT fk_rmc_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='简历转职业记忆候选';
+
+-- -----------------------------------------------------
+-- 12.1 resume_edit_suggestions（简历句子级修改建议）
+-- -----------------------------------------------------
+CREATE TABLE resume_edit_suggestions (
+                                         id             BIGINT      NOT NULL AUTO_INCREMENT,
+                                         resume_id      BIGINT      NOT NULL,
+                                         user_id        BIGINT      NOT NULL,
+                                         original_text  TEXT        NOT NULL COMMENT '简历原文中的待修改片段',
+                                         suggested_text TEXT        NOT NULL COMMENT 'AI 建议片段',
+                                         user_text      TEXT        NULL COMMENT '用户自己输入的修改片段',
+                                         start_offset   INT         NOT NULL COMMENT '原句在 text_content 中的起始下标',
+                                         end_offset     INT         NOT NULL COMMENT '原句结束下标（不含）',
+                                         category       VARCHAR(20) NULL COMMENT '内容/格式/技能/项目',
+                                         priority       VARCHAR(10) NULL COMMENT '高/中/低',
+                                         reason         VARCHAR(500) NULL,
+                                         risk_level     VARCHAR(10) NULL COMMENT 'low/medium/high',
+                                         status         TINYINT     NOT NULL DEFAULT 0 COMMENT '0待处理 1已采纳 2已忽略',
+                                         created_at     DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                         updated_at     DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                                         PRIMARY KEY (id),
+                                         KEY idx_resume_edit_status (resume_id, status),
+                                         KEY idx_resume_edit_user (user_id),
+                                         CONSTRAINT fk_resume_edit_resume FOREIGN KEY (resume_id) REFERENCES resumes(id) ON DELETE CASCADE,
+                                         CONSTRAINT fk_resume_edit_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='简历句子级修改建议';
 
 -- -----------------------------------------------------
 -- 13. interview_sessions（模拟面试会话）

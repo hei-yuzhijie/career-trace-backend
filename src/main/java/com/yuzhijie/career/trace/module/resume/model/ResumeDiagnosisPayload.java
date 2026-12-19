@@ -17,6 +17,7 @@ public class ResumeDiagnosisPayload {
     //简历的优势点，暂时没有处理，存的是大模型返回对应的json
     private List<String> strengths;
     private List<Suggestion> suggestions;
+    private List<Edit> edits;
     private List<MemoryCandidate> memories;
 
     @Data
@@ -35,6 +36,16 @@ public class ResumeDiagnosisPayload {
         private String issue;
         private String recommendation;
         private String evidence;
+    }
+
+    @Data
+    public static class Edit {
+        private String originalText;
+        private String suggestedText;
+        private String category;
+        private String priority;
+        private String reason;
+        private String riskLevel;
     }
 
     @Data

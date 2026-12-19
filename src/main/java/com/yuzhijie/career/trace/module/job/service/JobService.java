@@ -71,6 +71,10 @@ public class JobService {
         return detail;
     }
 
+    public List<String> cities() {
+        return jobMapper.selectActiveCities();
+    }
+
     private JobTagVO toJobTagVO(JobTagRow row) {
         return new JobTagVO(row.getTagId(), row.getTagName(), row.getTagCategory(),
                 row.getWeight(), row.getRequiredLevel());

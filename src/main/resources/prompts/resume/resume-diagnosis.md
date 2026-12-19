@@ -89,6 +89,16 @@
       "evidence": "简历原文片段"
     }
   ],
+  "edits": [
+    {
+      "originalText": "简历原文中的一个完整句子或连续片段",
+      "suggestedText": "保留事实、只优化表达或补充结构的修改句",
+      "category": "项目",
+      "priority": "高",
+      "reason": "为什么这样修改",
+      "riskLevel": "low"
+    }
+  ],
   "memories": [
     {
       "content": "独立负责公众号周更，粉丝从 1.2k 增长到 3.6k",
@@ -111,9 +121,9 @@
 1. 分数必须是整数且落在对应维度上限内；`overallScore` 由代码计算，不要输出。
 2. 不虚构简历中不存在的经历、项目、技能或数据；没有数据时建议补充真实数据或范围，不要编造指标。
 3. `suggestions` 3–8 条，按优先级排序；每条必须有 `issue`、`recommendation`，尽量有 `evidence`；`recommendation` 不生成完整简历段落。
-4. `strengths` 2–5 条，必须能从简历原文找到依据；不要写“学习能力强”这类无证据评价。
+4. `edits` 3–8 条，每条只改一个句子或连续片段；`originalText` 必须从简历原文逐字复制且只出现一次；`suggestedText` 保持原意，禁止改变公司、时间、项目角色和数字；缺少真实数据时写 `【待补充真实数据】`，不要编造；`riskLevel` 只用 low/medium/high。
 5. `memories` 0–8 条，只能来自简历原文；每条必须有 `content` 和至少一个 `tags`；没有证据就不输出。
 6. `tags.name` 使用通用主名，不带“希望/不考虑/能接受”等语气词；`category` ∈ skill / experience / preference / location / seniority。
 7. `proficiency` 仅 skill/experience 有意义：0 未提及、1 了解、2 会用、3 熟练、4 精通；其他类别填 0。
 8. 如果简历内容为空或无法识别，输出：
-   `{"scoreDetail":{"experienceDepth":0,"achievement":0,"skillMatch":0,"content":0,"expression":0},"summary":"无法识别简历内容","strengths":[],"suggestions":[],"memories":[]}`。
+   `{"scoreDetail":{"experienceDepth":0,"achievement":0,"skillMatch":0,"content":0,"expression":0},"summary":"无法识别简历内容","strengths":[],"suggestions":[],"edits":[],"memories":[]}`。

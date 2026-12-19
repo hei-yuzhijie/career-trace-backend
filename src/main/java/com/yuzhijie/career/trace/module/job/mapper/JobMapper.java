@@ -59,4 +59,17 @@ public interface JobMapper {
             </script>
             """)
     List<JobRow> selectActiveJobRows(@Param("city") String city);
+
+    /**
+     * 当前在招岗位的城市列表，供前端筛选器动态生成。
+     */
+    @Select("""
+            SELECT DISTINCT city
+            FROM jobs
+            WHERE status = 1
+              AND city IS NOT NULL
+              AND TRIM(city) <> ''
+            ORDER BY city
+            """)
+    List<String> selectActiveCities();
 }

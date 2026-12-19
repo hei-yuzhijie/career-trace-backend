@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.yuzhijie.career.trace.module.resume.entity.Resume;
 import com.yuzhijie.career.trace.module.resume.entity.ResumeAdvice;
 import com.yuzhijie.career.trace.module.resume.entity.ResumeMemoryCandidate;
+import com.yuzhijie.career.trace.module.resume.entity.ResumeEditSuggestion;
 import com.yuzhijie.career.trace.module.resume.mapper.ResumeAdviceMapper;
 import com.yuzhijie.career.trace.module.resume.mapper.ResumeMapper;
 import com.yuzhijie.career.trace.module.resume.mapper.ResumeMemoryCandidateMapper;
+import com.yuzhijie.career.trace.module.resume.mapper.ResumeEditSuggestionMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ public class ResumeAnalysisWriter {
     private final ResumeMapper resumeMapper;
     private final ResumeAdviceMapper resumeAdviceMapper;
     private final ResumeMemoryCandidateMapper resumeMemoryCandidateMapper;
+    private final ResumeEditSuggestionMapper resumeEditSuggestionMapper;
 
     /**
      * 写诊断成功的结果。事务内完成：删旧建议、删旧候选、插新建议、插新候选、更新简历状态。
@@ -33,13 +36,16 @@ public class ResumeAnalysisWriter {
     @Transactional
     public void saveSuccess(Long resumeId, Integer overallScore, String analysisJson,
                             String attemptId, List<ResumeAdvice> advices,
-                            List<ResumeMemoryCandidate> candidates) {
+                            List<ResumeMemoryCandidate> candidates,
+                            List<ResumeEditSuggestion> edits) {
         // 先清掉该简历上一次诊断留下的建议，避免新旧混在一起
         resumeAdviceMapper.delete(Wrappers.<ResumeAdvice>lambdaQuery()
                 .eq(ResumeAdvice::getResumeId, resumeId));
-        // 同样清掉旧的记忆候选
+        // 同样清掉旧的记忆候选和修改建议
         resumeMemoryCandidateMapper.delete(Wrappers.<ResumeMemoryCandidate>lambdaQuery()
                 .eq(ResumeMemoryCandidate::getResumeId, resumeId));
+        resumeEditSuggestionMapper.delete(Wrappers.<ResumeEditSuggestion>lambdaQuery()
+                .eq(ResumeEditSuggestion::getResumeId, resumeId));
 
         // 插入本次诊断生成的新建议
         for (ResumeAdvice advice : advices) {
@@ -49,17 +55,19 @@ public class ResumeAnalysisWriter {
         for (ResumeMemoryCandidate candidate : candidates) {
             resumeMemoryCandidateMapper.insert(candidate);
         }
+        for (ResumeEditSuggestion edit : edits) {
+            resumeEditSuggestionMapper.insert(edit);
+        }
 
-        // 更新简历为已完成，写入总分和完整诊断 JSON
-        Resume update = new Resume();
-        update.setStatus(2);
-        update.setOverallScore(overallScore);
-        update.setAnalysisJson(analysisJson);
-        update.setUpdatedAt(LocalDateTime.now());
-        // 带 attemptId 条件：如果简历已被其他任务接管，这次更新不会生效
-        resumeMapper.update(update, Wrappers.<Resume>lambdaUpdate()
+        // 更新简历为已完成，写入总分和完整诊断 JSON；重新分析后旧的最终稿清空
+        resumeMapper.update(null, Wrappers.<Resume>lambdaUpdate()
                 .eq(Resume::getId, resumeId)
-                .eq(attemptId != null, Resume::getAttemptId, attemptId));
+                .eq(attemptId != null, Resume::getAttemptId, attemptId)
+                .set(Resume::getStatus, 2)
+                .set(Resume::getOverallScore, overallScore)
+                .set(Resume::getAnalysisJson, analysisJson)
+                .set(Resume::getEditedText, null)
+                .set(Resume::getUpdatedAt, LocalDateTime.now()));
     }
 
     /**

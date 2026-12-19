@@ -27,7 +27,7 @@ import java.util.List;
 /**
  * DeepSeek Chat Completions 客户端：把职业记忆原文抽取为标签 JSON。
  *
- * <p>只负责“调用 + 解析 + 基础清洗”，归一化（tag_aliases）在 TagNormalizationService 中完成。</p>
+ * 只负责“调用 + 解析 + 基础清洗”，归一化（tag_aliases）在 TagNormalizationService 中完成。
  */
 @Slf4j
 @Component

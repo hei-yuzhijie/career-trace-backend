@@ -12,9 +12,11 @@ import com.yuzhijie.career.trace.common.util.Pages;
 import com.yuzhijie.career.trace.module.resume.entity.Resume;
 import com.yuzhijie.career.trace.module.resume.entity.ResumeAdvice;
 import com.yuzhijie.career.trace.module.resume.entity.ResumeMemoryCandidate;
+import com.yuzhijie.career.trace.module.resume.entity.ResumeEditSuggestion;
 import com.yuzhijie.career.trace.module.resume.mapper.ResumeAdviceMapper;
 import com.yuzhijie.career.trace.module.resume.mapper.ResumeMapper;
 import com.yuzhijie.career.trace.module.resume.mapper.ResumeMemoryCandidateMapper;
+import com.yuzhijie.career.trace.module.resume.mapper.ResumeEditSuggestionMapper;
 import com.yuzhijie.career.trace.module.resume.model.ResumeDiagnosisPayload;
 import com.yuzhijie.career.trace.module.resume.vo.ResumeAdviceVO;
 import com.yuzhijie.career.trace.module.resume.vo.ResumeDetailVO;
@@ -42,6 +44,7 @@ public class ResumeService {
     private final ResumeMapper resumeMapper;
     private final ResumeAdviceMapper resumeAdviceMapper;
     private final ResumeMemoryCandidateMapper resumeMemoryCandidateMapper;
+    private final ResumeEditSuggestionMapper resumeEditSuggestionMapper;
     private final ResumeStorageService storageService;
     private final ResumeTextExtractor textExtractor;
     private final ResumeAnalysisService analysisService;
@@ -62,6 +65,8 @@ public class ResumeService {
             // FAILED：复用原记录，替换文件与文本后重试
             ResumeStorageService.StoredFile stored = storageService.store(file, userId);
             String text = textExtractor.extract(stored.path());
+            resumeEditSuggestionMapper.delete(Wrappers.<ResumeEditSuggestion>lambdaQuery()
+                    .eq(ResumeEditSuggestion::getResumeId, existing.getId()));
             resumeMapper.update(null, Wrappers.<Resume>lambdaUpdate()
                     .eq(Resume::getId, existing.getId())
                     .set(Resume::getJobId, jobId)
@@ -70,6 +75,7 @@ public class ResumeService {
                     .set(Resume::getContentType, file.getContentType())
                     .set(Resume::getFileHash, hash)
                     .set(Resume::getTextContent, text)
+                    .set(Resume::getEditedText, null)
                     .set(Resume::getStatus, 0)
                     .set(Resume::getOverallScore, null)
                     .set(Resume::getAnalysisJson, null)
@@ -152,11 +158,14 @@ public class ResumeService {
                 .eq(ResumeAdvice::getResumeId, resumeId));
         resumeMemoryCandidateMapper.delete(Wrappers.<ResumeMemoryCandidate>lambdaQuery()
                 .eq(ResumeMemoryCandidate::getResumeId, resumeId));
+        resumeEditSuggestionMapper.delete(Wrappers.<ResumeEditSuggestion>lambdaQuery()
+                .eq(ResumeEditSuggestion::getResumeId, resumeId));
         resumeMapper.update(null, Wrappers.<Resume>lambdaUpdate()
                 .eq(Resume::getId, resumeId)
                 .set(Resume::getStatus, 0)
                 .set(Resume::getOverallScore, null)
                 .set(Resume::getAnalysisJson, null)
+                .set(Resume::getEditedText, null)
                 .set(Resume::getRetryCount, 0)
                 .set(Resume::getUpdatedAt, LocalDateTime.now()));
         afterCommitAnalyze(resumeId);

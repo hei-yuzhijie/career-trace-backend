@@ -13,6 +13,7 @@ import com.yuzhijie.career.trace.module.job.model.JobTagRow;
 import com.yuzhijie.career.trace.module.resume.entity.Resume;
 import com.yuzhijie.career.trace.module.resume.entity.ResumeAdvice;
 import com.yuzhijie.career.trace.module.resume.entity.ResumeMemoryCandidate;
+import com.yuzhijie.career.trace.module.resume.entity.ResumeEditSuggestion;
 import com.yuzhijie.career.trace.module.resume.model.ResumeDiagnosisPayload;
 import com.yuzhijie.career.trace.module.resume.mapper.ResumeMapper;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 简历异步诊断。流程：拿简历文本 → 拼目标岗位信息 → 调 DeepSeek 出诊断 JSON → 校验分数 → 落库。
@@ -39,6 +42,7 @@ import java.util.UUID;
 public class ResumeAnalysisService {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final Pattern NUMBER_PATTERN = Pattern.compile("\\d+(?:\\.\\d+)?%?");
 
     private final ResumeMapper resumeMapper;
     private final JobMapper jobMapper;
@@ -111,9 +115,11 @@ public class ResumeAnalysisService {
             // 建议和记忆候选转成实体，记忆候选 status=0，等用户确认
             List<ResumeAdvice> advices = toAdvices(resumeId, payload.getSuggestions());
             List<ResumeMemoryCandidate> candidates = toCandidates(resume, payload.getMemories());
+            List<ResumeEditSuggestion> edits = toEdits(resume, text, payload.getEdits());
             String normalizedJson = MAPPER.writeValueAsString(payload);
 
-            analysisWriter.saveSuccess(resumeId, overall, normalizedJson, attemptId, advices, candidates);
+            analysisWriter.saveSuccess(resumeId, overall, normalizedJson, attemptId,
+                    advices, candidates, edits);
             log.info("简历诊断完成 resumeId={}, score={}", resumeId, overall);
         } catch (Exception e) {
             log.warn("简历诊断失败 resumeId={}: {}", resumeId, e.getMessage(), e);
@@ -248,6 +254,68 @@ public class ResumeAnalysisService {
             result.add(candidate);
         }
         return result;
+    }
+
+    /**
+     * 把模型给出的原句建议定位到原文偏移；定位失败或重叠的建议跳过，避免前端标错句子。
+     */
+    private static List<ResumeEditSuggestion> toEdits(Resume resume, String text,
+                                                       List<ResumeDiagnosisPayload.Edit> edits) {
+        List<ResumeEditSuggestion> result = new ArrayList<>();
+        if (edits == null || text == null || text.isBlank()) {
+            return result;
+        }
+        for (ResumeDiagnosisPayload.Edit edit : edits) {
+            if (edit == null || edit.getOriginalText() == null || edit.getOriginalText().isBlank()
+                    || edit.getSuggestedText() == null || edit.getSuggestedText().isBlank()) {
+                continue;
+            }
+            String original = edit.getOriginalText();
+            int start = text.indexOf(original);
+            if (start < 0 || text.indexOf(original, start + 1) >= 0) {
+                // 原文找不到或出现多次时跳过，避免高亮位置错乱
+                continue;
+            }
+            int end = start + original.length();
+            boolean overlap = result.stream().anyMatch(item ->
+                    start < item.getEndOffset() && end > item.getStartOffset());
+            if (overlap) {
+                continue;
+            }
+            String risk = edit.getRiskLevel() == null ? "low" : edit.getRiskLevel();
+            if (numericMismatch(original, edit.getSuggestedText())) {
+                risk = "high";
+            }
+            ResumeEditSuggestion item = new ResumeEditSuggestion();
+            item.setResumeId(resume.getId());
+            item.setUserId(resume.getUserId());
+            item.setOriginalText(original);
+            item.setSuggestedText(edit.getSuggestedText());
+            item.setStartOffset(start);
+            item.setEndOffset(end);
+            item.setCategory(edit.getCategory());
+            item.setPriority(edit.getPriority());
+            item.setReason(edit.getReason());
+            item.setRiskLevel(risk);
+            item.setStatus(0);
+            result.add(item);
+        }
+        return result;
+    }
+
+    private static boolean numericMismatch(String original, String suggested) {
+        List<String> left = numbers(original);
+        List<String> right = numbers(suggested);
+        return !left.equals(right);
+    }
+
+    private static List<String> numbers(String text) {
+        List<String> values = new ArrayList<>();
+        Matcher matcher = NUMBER_PATTERN.matcher(text);
+        while (matcher.find()) {
+            values.add(matcher.group());
+        }
+        return values;
     }
 
     private static String nullSafe(String value) {

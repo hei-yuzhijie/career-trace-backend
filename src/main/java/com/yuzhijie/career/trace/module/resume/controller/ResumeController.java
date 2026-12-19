@@ -3,9 +3,14 @@ package com.yuzhijie.career.trace.module.resume.controller;
 import com.yuzhijie.career.trace.common.api.ApiResponse;
 import com.yuzhijie.career.trace.common.api.PageResult;
 import com.yuzhijie.career.trace.module.resume.dto.ConfirmResumeMemoriesRequest;
+import com.yuzhijie.career.trace.module.resume.dto.UpdateResumeEditRequest;
+import com.yuzhijie.career.trace.module.resume.service.ResumeEditService;
 import com.yuzhijie.career.trace.module.resume.service.ResumeMemoryService;
 import com.yuzhijie.career.trace.module.resume.service.ResumeService;
+import com.yuzhijie.career.trace.module.resume.vo.ApplyResumeEditsVO;
 import com.yuzhijie.career.trace.module.resume.vo.ResumeDetailVO;
+import com.yuzhijie.career.trace.module.resume.vo.ResumeEditorVO;
+import com.yuzhijie.career.trace.module.resume.vo.ResumeEditSuggestionVO;
 import com.yuzhijie.career.trace.module.resume.vo.ResumeIgnoreResultVO;
 import com.yuzhijie.career.trace.module.resume.vo.ResumeImportResultVO;
 import com.yuzhijie.career.trace.module.resume.vo.ResumeListItemVO;
@@ -24,6 +29,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,6 +44,7 @@ public class ResumeController {
 
     private final ResumeService resumeService;
     private final ResumeMemoryService resumeMemoryService;
+    private final ResumeEditService resumeEditService;
 
     @Operation(summary = "上传简历", description = "支持 PDF/DOCX/TXT/MD，文件落本地 storage/resumes/，异步分析")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -111,5 +118,35 @@ public class ResumeController {
             @RequestBody ConfirmResumeMemoriesRequest request) {
         return ApiResponse.ok(resumeMemoryService.ignore(UserContext.require(), resumeId,
                 request == null ? null : request.getCandidateIds()));
+    }
+
+    @Operation(summary = "查询简历编辑器数据", description = "返回原文、最终稿和句子级修改建议")
+    @GetMapping("/{resumeId}/editor")
+    public ApiResponse<ResumeEditorVO> editor(@PathVariable Long resumeId) {
+        return ApiResponse.ok(resumeEditService.editor(UserContext.require(), resumeId));
+    }
+
+    @Operation(summary = "采纳/自己修改/忽略建议", description = "status：0待处理 1采纳 2忽略；采纳可同时传 userText")
+    @PutMapping("/{resumeId}/edit-suggestions/{suggestionId}")
+    public ApiResponse<ResumeEditSuggestionVO> updateEditSuggestion(
+            @PathVariable Long resumeId,
+            @PathVariable Long suggestionId,
+            @RequestBody UpdateResumeEditRequest request) {
+        return ApiResponse.ok(resumeEditService.update(UserContext.require(), resumeId, suggestionId,
+                request == null ? null : request.getStatus(),
+                request == null ? null : request.getUserText()));
+    }
+
+    @Operation(summary = "应用修改生成最终稿")
+    @PostMapping("/{resumeId}/apply-edits")
+    public ApiResponse<ApplyResumeEditsVO> applyEdits(@PathVariable Long resumeId) {
+        return ApiResponse.ok(resumeEditService.apply(UserContext.require(), resumeId));
+    }
+
+    @Operation(summary = "重置简历修改")
+    @PostMapping("/{resumeId}/reset-edits")
+    public ApiResponse<Void> resetEdits(@PathVariable Long resumeId) {
+        resumeEditService.reset(UserContext.require(), resumeId);
+        return ApiResponse.ok();
     }
 }

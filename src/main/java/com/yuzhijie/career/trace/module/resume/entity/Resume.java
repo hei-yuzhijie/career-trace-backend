@@ -19,6 +19,7 @@ public class Resume {
     private String contentType;
     private String fileKey;
     private String textContent;
+    private String editedText;
     /** 0 PENDING / 1 PROCESSING / 2 DONE / 3 FAILED */
     private Integer status;
     private Integer overallScore;

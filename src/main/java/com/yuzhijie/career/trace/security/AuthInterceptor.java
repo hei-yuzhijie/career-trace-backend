@@ -60,12 +60,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             request.setAttribute(USER_ID_ATTRIBUTE, devUserId);
             return true;
         }
-        String authorization = request.getHeader("Authorization");
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            throw BizException.unauthorized("未登录或登录已过期");
-        }
-        String token = authorization.substring("Bearer ".length()).trim();
-        if (token.isEmpty()) {
+        String token = extractToken(request);
+        if (token == null || token.isBlank()) {
             throw BizException.unauthorized("未登录或登录已过期");
         }
         if (tokenStore.isRevoked(token)) {
@@ -79,6 +75,28 @@ public class AuthInterceptor implements HandlerInterceptor {
         UserContext.set(info.userId());
         request.setAttribute(USER_ID_ATTRIBUTE, info.userId());
         return true;
+    }
+
+    /**
+     * 浏览器直接打开 PDF 时无法带 Authorization 头，因此仅报告下载接口额外接受
+     * access_token 查询参数；其他接口仍只认请求头。
+     */
+    private static String extractToken(HttpServletRequest request) {
+        String authorization = request.getHeader("Authorization");
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            String token = authorization.substring("Bearer ".length()).trim();
+            if (!token.isEmpty()) {
+                return token;
+            }
+        }
+        if ("GET".equalsIgnoreCase(request.getMethod())
+                && request.getRequestURI().matches(".*/resumes/\\d+/report$")) {
+            String queryToken = request.getParameter("access_token");
+            if (queryToken != null && !queryToken.isBlank()) {
+                return queryToken.trim();
+            }
+        }
+        return null;
     }
 
     @Override

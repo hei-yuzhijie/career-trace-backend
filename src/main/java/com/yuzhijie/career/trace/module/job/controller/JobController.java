@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @Tag(name = "岗位", description = "岗位列表与详情（浏览用，非推荐）")
 @RestController
 @RequestMapping("/api/v1/jobs")
@@ -37,6 +39,12 @@ public class JobController {
             @Parameter(description = "公司筛选", example = "1")
             @RequestParam(required = false) Long companyId) {
         return ApiResponse.ok(jobService.page(page, size, city, keyword, companyId));
+    }
+
+    @Operation(summary = "查询在招岗位城市", description = "返回当前启用岗位去重后的城市列表，供前端筛选器动态展示")
+    @GetMapping("/cities")
+    public ApiResponse<List<String>> cities() {
+        return ApiResponse.ok(jobService.cities());
     }
 
     @Operation(summary = "岗位详情", description = "岗位不存在或已下线时返回 40402")

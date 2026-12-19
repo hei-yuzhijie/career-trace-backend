@@ -46,6 +46,13 @@ public final class ErrorCodes {
     public static final int ANSWER_TOO_LONG = 40008;
     /** 没有可评估答案 */
     public static final int NO_ANSWERS = 40009;
+    /** 简历修改建议参数非法 */
+    public static final int RESUME_EDIT_INVALID = 40010;
+    /** 简历修改建议重叠 */
+    public static final int RESUME_EDIT_OVERLAP = 40011;
+
+    /** 简历修改建议不存在 */
+    public static final int RESUME_EDIT_NOT_FOUND = 40408;
 
     /** 简历不存在 */
     public static final int RESUME_NOT_FOUND = 40404;

@@ -270,6 +270,19 @@ INSERT INTO resume_memory_candidates (id, resume_id, user_id, content, tags_json
     (2, 1, 1, '9 月做了 3 篇小红书笔记，1 篇阅读 4.2 万，带来 300+ 私域咨询',
      '[{"name":"内容策划","category":"skill","proficiency":3,"confidence":0.90,"evidence":"1 篇阅读 4.2 万"},{"name":"私域运营","category":"skill","proficiency":2,"confidence":0.85,"evidence":"带来 300+ 私域咨询"}]', 0);
 
+-- ---------- resume_edit_suggestions（简历句子级建议示例） ----------
+INSERT INTO resume_edit_suggestions
+    (id, resume_id, user_id, original_text, suggested_text, start_offset, end_offset,
+     category, priority, reason, risk_level, status) VALUES
+    (1, 1, 1,
+     '暑期运营实习 3 个月，独立负责公众号周更',
+     '暑期运营实习 3 个月，独立负责公众号周更与内容选题',
+     58, 79, '项目', '高', '补充具体工作内容，信息更完整', 'low', 0),
+    (2, 1, 1,
+     '每周复盘完读率与涨粉曲线，用数据指导选题',
+     '每周复盘完读率、涨粉曲线与转化数据，用数据指导选题',
+     96, 116, '技能', '中', '补充数据复盘维度', 'low', 0);
+
 -- ---------- interview_sessions（模拟面试示例） ----------
 INSERT INTO interview_sessions (id, user_id, resume_id, job_id, jd_text, direction_tag_ids, difficulty,
                                 question_count, follow_up_count, status, total_score, summary, strengths,
